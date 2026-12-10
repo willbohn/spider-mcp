@@ -12,7 +12,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "prepare": "npm run build",
-    "test": "node test.js",
+    "test": "node test/smoke.mjs",
     "test:quick": "node test-runner.js --quick",
     "test:full": "node test-runner.js",
     "test:linkedin": "node test-runner.js --linkedin",
@@ -46,10 +46,10 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
-    "axios": "^1.7.9",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "axios": "^1.22.0",
     "dotenv": "^16.4.7",
-    "zod": "^3.24.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
