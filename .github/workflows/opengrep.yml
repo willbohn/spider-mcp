@@ -1,0 +1,69 @@
+name: Opengrep
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: '37 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opengrep-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  opengrep:
+    name: Opengrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # PRs use GitHub's merge commit; its base parent is within depth two.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install Opengrep
+        shell: bash
+        env:
+          OPENGREP_VERSION: v2.1.0
+          # SHA-256 of the opengrep_linux_x86 release asset for this version.
+          OPENGREP_SHA256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+        run: |
+          set -euo pipefail
+          install -d "$RUNNER_TEMP/opengrep"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/opengrep/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/${OPENGREP_VERSION}/opengrep_linux_x86"
+          printf '%s  %s\n' "$OPENGREP_SHA256" "$RUNNER_TEMP/opengrep/opengrep" | sha256sum --check --strict
+          chmod 0755 "$RUNNER_TEMP/opengrep/opengrep"
+          printf '%s\n' "$RUNNER_TEMP/opengrep" >> "$GITHUB_PATH"
+      - name: Scan source
+        shell: bash
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          configs=(--config p/ci)
+          args=(scan "${configs[@]}" --error --strict)
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            [[ "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$(git rev-parse --verify HEAD^2)" == "$PR_HEAD_SHA" ]]
+            args+=(--baseline-commit "$(git rev-parse --verify HEAD^1)")
+          fi
+          # Self-test: the rules must load and report a known weak fixture. An
+          # empty or unreachable ruleset would otherwise pass every scan.
+          canary="$RUNNER_TEMP/opengrep-canary"
+          install -d "$canary"
+          printf 'package main\n\nimport "crypto/tls"\n\nfunc config() *tls.Config { return &tls.Config{} }\n' > "$canary/canary.go"
+          status=0
+          timeout 120 opengrep scan "${configs[@]}" --error --strict --quiet "$canary" > /dev/null || status=$?
+          if [[ "$status" != 1 ]]; then
+            echo "Opengrep self-test failed: exit status $status, expected 1" >&2
+            exit 1
+          fi
+          opengrep "${args[@]}" .

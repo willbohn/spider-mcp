@@ -613,3 +613,14 @@ MIT License - see [LICENSE](LICENSE) file for details
 ---
 
 Built with ❤️ for the MCP ecosystem
+
+## Security scanning
+
+[Opengrep](.github/workflows/opengrep.yml) checks new findings in pull requests
+and runs full scans on the default branch, weekly, and on manual dispatch.
+Findings and scan errors fail the check. The scanner is pinned to a release and
+verified by checksum. It loads the `p/ci` rules from the Semgrep registry
+without an account. Source and findings are not uploaded. This static check does
+not run the application or replace its tests. Review changes to ignore files and
+inline suppressions like other security-sensitive changes. Existing findings
+remain visible in full scans.
