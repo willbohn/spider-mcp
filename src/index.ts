@@ -26,6 +26,11 @@ if (!SPIDER_API_KEY) {
   process.exit(1);
 }
 
+// JSON Schema for a tool's arguments, as MCP clients expect it.
+function inputProperties(schema: z.ZodObject): Record<string, object> {
+  return z.toJSONSchema(schema, { io: 'input' }).properties as Record<string, object>;
+}
+
 // Enhanced parameter schemas with all Spider API options
 const ScrapeParamsSchema = z.object({
   url: z.string().url().describe('The URL to scrape'),
@@ -49,7 +54,7 @@ const ScrapeParamsSchema = z.object({
     .describe('Enable JavaScript rendering'),
   stealth: z.boolean().optional()
     .describe('Enable stealth mode to avoid detection'),
-  headers: z.record(z.string()).optional()
+  headers: z.record(z.string(), z.string()).optional()
     .describe('Custom HTTP headers to send with request'),
   anti_bot: z.boolean().optional()
     .describe('Enable advanced anti-bot detection bypass'),
@@ -90,7 +95,7 @@ const CrawlParamsSchema = z.object({
     .describe('Enable JavaScript rendering for all pages'),
   stealth: z.boolean().optional()
     .describe('Enable stealth mode to avoid detection'),
-  headers: z.record(z.string()).optional()
+  headers: z.record(z.string(), z.string()).optional()
     .describe('Custom HTTP headers to send with requests'),
   anti_bot: z.boolean().optional()
     .describe('Enable advanced anti-bot detection bypass'),
@@ -288,7 +293,7 @@ class SpiderMCPServer {
           description: 'Scrape content from a single URL with advanced options for JavaScript rendering, anti-bot bypass, and content extraction',
           inputSchema: {
             type: 'object',
-            properties: ScrapeParamsSchema.shape as any,
+            properties: inputProperties(ScrapeParamsSchema),
             required: ['url']
           }
         },
@@ -297,7 +302,7 @@ class SpiderMCPServer {
           description: 'Crawl an entire website with configurable depth, limits, and filtering options',
           inputSchema: {
             type: 'object',
-            properties: CrawlParamsSchema.shape as any,
+            properties: inputProperties(CrawlParamsSchema),
             required: ['url']
           }
         },
@@ -306,7 +311,7 @@ class SpiderMCPServer {
           description: 'Search the web with Google-like results and optional page content fetching',
           inputSchema: {
             type: 'object',
-            properties: SearchParamsSchema.shape as any,
+            properties: inputProperties(SearchParamsSchema),
             required: ['query']
           }
         },
@@ -315,7 +320,7 @@ class SpiderMCPServer {
           description: 'Extract and analyze all links from a webpage with filtering options',
           inputSchema: {
             type: 'object',
-            properties: LinksParamsSchema.shape as any,
+            properties: inputProperties(LinksParamsSchema),
             required: ['url']
           }
         },
@@ -324,7 +329,7 @@ class SpiderMCPServer {
           description: 'Capture high-quality screenshots of webpages with customizable viewport and options',
           inputSchema: {
             type: 'object',
-            properties: ScreenshotParamsSchema.shape as any,
+            properties: inputProperties(ScreenshotParamsSchema),
             required: ['url']
           }
         },
@@ -333,7 +338,7 @@ class SpiderMCPServer {
           description: 'Transform HTML content to clean markdown, text, or formatted output',
           inputSchema: {
             type: 'object',
-            properties: TransformParamsSchema.shape as any,
+            properties: inputProperties(TransformParamsSchema),
             required: ['data', 'return_format']
           }
         }
